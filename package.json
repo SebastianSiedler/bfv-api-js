@@ -61,16 +61,16 @@
     }
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.15",
-    "@changesets/cli": "^3.0.3",
+    "@biomejs/biome": "^2.6.11",
+    "@changesets/cli": "^3.2.0",
     "@types/node": "^22.20.5",
     "@zodios/core": "^10.9.6",
     "effect": "4.2.1",
     "openapi-zod-client": "^1.18.3",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",
-    "vite": "^8.3.3",
-    "vitest": "^5.0.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
     "zod": "^3.25.76"
   },
   "publishConfig": {

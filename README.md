@@ -7,10 +7,10 @@ Unofficial TypeScript and JavaScript client for the Bavarian Football Associatio
 
 Single npm package (`bfv-api`) with tree-shakeable subpath exports and **optional peer dependencies**, so you only install what you use:
 
-| Entry point | Runtime | Peer dependencies to install |
-| --- | --- | --- |
-| `bfv-api/effect` | Effect v4 (`effect/http` + `effect/Schema`, zero Axios/Zodios/Zod) | `effect` |
-| `bfv-api` | Zodios + Axios + Zod v3 | `@zodios/core` `zod` |
+| Entry point      | Runtime                                                            | Peer dependencies to install |
+| ---------------- | ------------------------------------------------------------------ | ---------------------------- |
+| `bfv-api/effect` | Effect v4 (`effect/http` + `effect/Schema`, zero Axios/Zodios/Zod) | `effect`                     |
+| `bfv-api`        | Zodios + Axios + Zod v3                                            | `@zodios/core` `zod`         |
 
 ---
 
@@ -74,7 +74,9 @@ const { data } = await bfvApi.listMatches({
 
 console.log(data.team.name);
 data.matches.forEach((match: Match) => {
-  console.log(`${match.kickoffDate} ${match.kickoffTime}: ${match.homeTeamName} vs ${match.guestTeamName} (${match.result})`);
+  console.log(
+    `${match.kickoffDate} ${match.kickoffTime}: ${match.homeTeamName} vs ${match.guestTeamName} (${match.result})`,
+  );
 });
 ```
 
@@ -93,7 +95,9 @@ const { data } = await bfvApi.getCompetitionTable({
 
 console.log(`Table for ${data.competitionName}:`);
 data.table?.forEach((entry: TableEntry) => {
-  console.log(`${entry.position}. ${entry.team?.name} - ${entry.points} pts (${entry.matchesWon}-${entry.matchesDrawn}-${entry.matchesLost})`);
+  console.log(
+    `${entry.position}. ${entry.team?.name} - ${entry.points} pts (${entry.matchesWon}-${entry.matchesDrawn}-${entry.matchesLost})`,
+  );
 });
 ```
 
@@ -134,11 +138,14 @@ If you need custom Axios/Zodios configuration or request interception:
 ```ts
 import { createApiClient } from "bfv-api";
 
-const customClient = createApiClient("https://widget-prod.bfv.de/api/service/widget/v1", {
-  axiosConfig: {
-    timeout: 5000,
+const customClient = createApiClient(
+  "https://widget-prod.bfv.de/api/service/widget/v1",
+  {
+    axiosConfig: {
+      timeout: 5000,
+    },
   },
-});
+);
 ```
 
 ---

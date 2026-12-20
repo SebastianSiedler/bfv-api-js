@@ -1,6 +1,6 @@
 ---
-"bfv-api": major
----
+
+## "bfv-api": major
 
 Add tree-shakeable `bfv-api/effect` subpath export for Effect v4 using `effect/http` (`fetch`) and `effect/Schema` (zero Axios, Zodios, or Zod runtime dependencies).
 
