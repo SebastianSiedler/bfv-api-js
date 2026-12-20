@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!!**/dist", "!!**/src/client.ts", "!!**/.changeset"]
+    "includes": ["**", "!!**/dist", "!!**/src/client.ts", "!!**/.changeset", "!!**/CHANGELOG.md"]
   },
   "formatter": {
     "enabled": true,
