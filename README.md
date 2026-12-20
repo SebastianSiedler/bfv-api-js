@@ -5,20 +5,58 @@ Unofficial TypeScript and JavaScript client for the Bavarian Football Associatio
 [![npm version](https://img.shields.io/npm/v/bfv-api.svg)](https://www.npmjs.com/package/bfv-api)
 [![license](https://img.shields.io/npm/l/bfv-api.svg)](https://github.com/SebastianSiedler/bfv-api-js/blob/main/LICENSE)
 
-## Installation
+Single npm package (`bfv-api`) with tree-shakeable subpath exports and **optional peer dependencies**, so you only install what you use:
+
+| Entry point | Runtime | Peer dependencies to install |
+| --- | --- | --- |
+| `bfv-api/effect` | Effect v4 (`effect/http` + `effect/Schema`, zero Axios/Zodios/Zod) | `effect` |
+| `bfv-api` | Zodios + Axios + Zod v3 | `@zodios/core` `zod` |
+
+---
+
+## Usage: `bfv-api/effect` (Effect v4)
+
+### Installation
+
+```bash
+pnpm add bfv-api effect
+```
+
+### Example
+
+```ts
+import * as Effect from "effect/Effect";
+import { BfvApi, layerFetch } from "bfv-api/effect";
+
+const teamPermanentId = "016PD5QT70000000VV0AG811VTE5EA5R";
+
+const program = Effect.gen(function* () {
+  const api = yield* BfvApi;
+  return yield* api.listMatches(teamPermanentId);
+}).pipe(Effect.provide(layerFetch()));
+
+const { data } = await Effect.runPromise(program);
+console.log(data.team.name, data.matches.length);
+```
+
+All 6 endpoints (`listMatches`, `getTeamInformation`, `getClubInformation`, `getClubInformationById`, `getCompetitionTable`, `getCompetitionInformation`) return typed Effects failing with tagged `BfvApiError`. Provide a custom `HttpClient` layer via `layer(baseUrl?)` for testing, retries, or tracing.
+
+---
+
+## Usage: `bfv-api` (Zodios + Zod v3)
+
+### Installation
 
 ```bash
 # pnpm
-pnpm add bfv-api
+pnpm add bfv-api @zodios/core zod
 
 # npm
-npm install bfv-api
+npm install bfv-api @zodios/core zod
 
 # yarn
-yarn add bfv-api
+yarn add bfv-api @zodios/core zod
 ```
-
-## Usage
 
 ### 1. List Matches for a Team
 
@@ -26,7 +64,7 @@ The `teamPermanentId` can be found in the URL on the official BFV team page:
 `https://www.bfv.de/mannschaften/<my-team-name>/<team-permanent-id>`
 
 ```ts
-import { bfvApi, type Match, type Team } from "bfv-api";
+import { bfvApi, type Match } from "bfv-api";
 
 const teamPermanentId = "016PD5QT70000000VV0AG811VTE5EA5R";
 
@@ -103,20 +141,12 @@ const customClient = createApiClient("https://widget-prod.bfv.de/api/service/wid
 });
 ```
 
-## Exported Types
-
-All schemas are backed by Zod and exported as TypeScript types:
-
-- `Match`
-- `Team`
-- `ClubInformation`
-- `TableEntry`
-- `Schemas` (Zod schema map)
+---
 
 ## Contributing
 
 1. Update the OpenAPI schema in `bfv_schema.yaml` if endpoints change.
-2. Run `pnpm run generate` to regenerate the typed Zodios client.
-3. Run `pnpm test` to verify against the live BFV API.
-4. Run `pnpm changeset` to document the change.
-5. Open a Pull Request into `main`. Once merged, the version PR and automated npm release will be handled by GitHub Actions.
+2. Run `pnpm run generate` to regenerate `src/client.ts`, and update `src/effect.ts` if needed.
+3. Run `pnpm run lint && pnpm run build && pnpm exec vitest run test/effect.test.ts` (and `pnpm test` to verify against the live BFV API).
+4. Run `pnpm changeset` to document the change (use a **major** bump when moving peer deps).
+5. Open a Pull Request into `main`. Once merged, the version PR and automated npm release are handled by GitHub Actions.
