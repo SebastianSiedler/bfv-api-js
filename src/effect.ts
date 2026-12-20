@@ -7,6 +7,7 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
+import * as SchemaTransformation from "effect/SchemaTransformation";
 
 export const DEFAULT_BASE_URL =
   "https://widget-prod.bfv.de/api/service/widget/v1";
@@ -227,11 +228,91 @@ export type CompetitionInformationResponse = Schema.Schema.Type<
   typeof CompetitionInformationResponseSchema
 >;
 
+export const CANCELLED_MATCH_RESULTS = [
+  "Abse.",
+  "Abg.",
+  "Ausf.",
+  "Verl.",
+  "Abbr.",
+] as const;
+
+export const CancelledMatchResultSchema = Schema.Literals(
+  CANCELLED_MATCH_RESULTS,
+);
+
+export const PendingMatchResultSchema = Schema.Literals(["", "-:-"]);
+
+export const NotPlayedMatchResultSchema = Schema.Literal("n.an.");
+
+export const ParsedMatchResultSchema = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal("score"),
+    home: Schema.Number,
+    guest: Schema.Number,
+    suffix: Schema.optionalKey(Schema.String),
+    raw: Schema.String,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("pending"),
+    raw: Schema.String,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("not_played"),
+    raw: Schema.String,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("cancelled"),
+    raw: Schema.String,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("unknown"),
+    raw: Schema.String,
+  }),
+]);
+export type ParsedMatchResult = Schema.Schema.Type<
+  typeof ParsedMatchResultSchema
+>;
+
+export const parseMatchResult = (raw: string): ParsedMatchResult => {
+  const trimmed = raw.trim();
+  if (trimmed === "" || trimmed === "-:-") {
+    return { kind: "pending", raw: trimmed };
+  }
+  if (trimmed === "n.an.") {
+    return { kind: "not_played", raw: trimmed };
+  }
+  if ((CANCELLED_MATCH_RESULTS as readonly string[]).includes(trimmed)) {
+    return { kind: "cancelled", raw: trimmed };
+  }
+  const scoreMatch = trimmed.match(/^(\d+)\s*:\s*(\d+)(?:\s+(.+))?$/);
+  if (scoreMatch?.[1] !== undefined && scoreMatch[2] !== undefined) {
+    const home = Number.parseInt(scoreMatch[1], 10);
+    const guest = Number.parseInt(scoreMatch[2], 10);
+    const suffix = scoreMatch[3]?.trim();
+    return suffix
+      ? { kind: "score", home, guest, suffix, raw: trimmed }
+      : { kind: "score", home, guest, raw: trimmed };
+  }
+  return { kind: "unknown", raw: trimmed };
+};
+
+export const MatchResultFromStringSchema = Schema.String.pipe(
+  Schema.decodeTo(
+    ParsedMatchResultSchema,
+    SchemaTransformation.transform({
+      decode: parseMatchResult,
+      encode: (parsed) => parsed.raw,
+    }),
+  ),
+);
+
 export const schemas = {
   Team: TeamSchema,
   Match: MatchSchema,
   ClubInformation: ClubInformationSchema,
   TableEntry: TableEntrySchema,
+  ParsedMatchResult: ParsedMatchResultSchema,
+  MatchResultFromString: MatchResultFromStringSchema,
   ListMatchesResponse: ListMatchesResponseSchema,
   TeamInformationResponse: TeamInformationResponseSchema,
   ClubInformationResponse: ClubInformationResponseSchema,

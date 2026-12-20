@@ -2,8 +2,15 @@ import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vitest";
-import { BfvApi, BfvApiError, layer } from "../src/effect";
+import {
+  BfvApi,
+  BfvApiError,
+  layer,
+  MatchResultFromStringSchema,
+  parseMatchResult,
+} from "../src/effect";
 
 const teamPermanentId = "016PD5QT70000000VV0AG811VTE5EA5R";
 const clubId = "00ES8GNLE0000009VV0AG08LVUPGND5I";
@@ -121,5 +128,58 @@ describe("bfv-api/effect", () => {
     const err = await Effect.runPromise(program);
     expect(err).toBeInstanceOf(BfvApiError);
     expect(err.operation).toBe("getCompetitionTable");
+  });
+
+  it("parses scores, pending, not_played, cancelled, and unknown match results", () => {
+    expect(parseMatchResult("2:1")).toEqual({
+      kind: "score",
+      home: 2,
+      guest: 1,
+      raw: "2:1",
+    });
+    expect(parseMatchResult("0:2 U")).toEqual({
+      kind: "score",
+      home: 0,
+      guest: 2,
+      suffix: "U",
+      raw: "0:2 U",
+    });
+    expect(parseMatchResult("")).toEqual({ kind: "pending", raw: "" });
+    expect(parseMatchResult("-:-")).toEqual({ kind: "pending", raw: "-:-" });
+    expect(parseMatchResult("n.an.")).toEqual({
+      kind: "not_played",
+      raw: "n.an.",
+    });
+    expect(parseMatchResult("Abse.")).toEqual({
+      kind: "cancelled",
+      raw: "Abse.",
+    });
+    expect(parseMatchResult("Ausf.")).toEqual({
+      kind: "cancelled",
+      raw: "Ausf.",
+    });
+    expect(parseMatchResult("Wertung")).toEqual({
+      kind: "unknown",
+      raw: "Wertung",
+    });
+  });
+
+  it("decodes and encodes MatchResultFromStringSchema", () => {
+    const decode = Schema.decodeUnknownSync(MatchResultFromStringSchema);
+    const encode = Schema.encodeSync(MatchResultFromStringSchema);
+
+    const parsed = decode("Abse.");
+    expect(parsed).toEqual({ kind: "cancelled", raw: "Abse." });
+    expect(encode(parsed)).toBe("Abse.");
+
+    const score = decode("0:2 U");
+    expect(score).toEqual({
+      kind: "score",
+      home: 0,
+      guest: 2,
+      suffix: "U",
+      raw: "0:2 U",
+    });
+    expect(encode(score)).toBe("0:2 U");
   });
 });

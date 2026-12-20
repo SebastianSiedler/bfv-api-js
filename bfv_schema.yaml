@@ -386,6 +386,10 @@ components:
           example: false
         result:
           type: string
+          description: >-
+            Match score (e.g. "2:1", "0:2 U") or a BFV status string:
+            "" / "-:-" (pending), "n.an." (not played), or
+            "Abse." / "Abg." / "Ausf." / "Verl." / "Abbr." (cancelled/postponed).
           example: "-:-"
         tickerMatchId:
           type: string
